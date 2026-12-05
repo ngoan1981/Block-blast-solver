@@ -14,9 +14,16 @@ button{border:0;border-radius:10px;padding:10px 13px;background:#eaf0fb;color:va
 <h1>Block Blast Solver</h1><div class="muted">Giải từng lượt • Không xoay khối • Tọa độ Excel A1–H8</div>
 <section class="card"><h2>1. Bàn chơi 8×8</h2><div class="boardwrap"><div class="heads"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div><div id="board" class="board"></div></div><div class="actions"><button id="clear">Xóa bàn</button><button id="demo">Bàn mẫu</button></div><p class="muted">Chạm ô để đánh dấu ô đã có gạch. Hàng 1 ở trên cùng.</p></section>
 <section class="card"><h2>Ảnh chụp bàn chơi</h2>
-<p class="muted">Chọn ảnh chụp màn hình Block Blast. Sau đó chạm góc trên-trái và góc dưới-phải của vùng bàn 8×8 để chương trình đọc màu các ô.</p>
-<div class="actions"><label style="margin:0"><input type="file" id="photoFile" accept="image/*" capture="environment"> Chọn ảnh / chụp ảnh</label><button id="cropMode" disabled>Chọn vùng bàn</button><button id="readPhoto" class="primary" disabled>Nhận diện ô gạch</button></div>
-<div id="photoHelp" class="muted">Chưa có ảnh. Bạn có thể chọn ảnh chụp màn hình từ Ảnh.</div>
+<p class="muted">Bấm “Chọn ảnh chụp màn hình đã lưu” để lấy ảnh trong ứng dụng Ảnh hoặc Tệp. Nếu muốn chụp mới, bấm “Chụp ảnh mới”. Sau đó chọn vùng bàn 8×8.</p>
+<div class="actions">
+<button type="button" id="chooseSavedPhoto">Chọn ảnh chụp màn hình đã lưu</button>
+<button type="button" id="takePhoto">Chụp ảnh mới</button>
+<input type="file" id="photoFile" accept="image/*" style="display:none">
+<input type="file" id="cameraFile" accept="image/*" capture="environment" style="display:none">
+<button id="cropMode" disabled>Chọn vùng bàn</button>
+<button id="readPhoto" class="primary" disabled>Nhận diện ô gạch</button>
+</div>
+<div id="photoHelp" class="muted">Chưa có ảnh. Hãy chọn ảnh chụp màn hình đã lưu hoặc chụp ảnh mới.</div>
 <div style="margin-top:10px;position:relative"><canvas id="photoCanvas" style="display:none;max-width:100%;border-radius:10px;touch-action:manipulation"></canvas></div>
 <p class="muted">Lưu ý: nhận diện bằng màu nên có thể nhầm nếu ảnh bị mờ, có hiệu ứng hoặc màu ô đặc biệt. Hãy kiểm tra lại bàn 8×8 sau khi nhận diện.</p>
 </section>
@@ -37,12 +44,16 @@ function safeSave(v){try{localStorage.setItem("bbHistory",JSON.stringify(v))}cat
 let board=Array(64).fill(0), pieces=[[],[],[]], targetMode="", bombAt=-1, addAt=-1, lastResult=null, history=safeLoad();
 let photoImg=null, photoPoints=[], photoSelecting=false, photoScale=1;
 function photoMessage(t){$("photoHelp").textContent=t}
-$("photoFile").addEventListener("change",e=>{
+function loadPhotoFile(e){
  const f=e.target.files&&e.target.files[0];if(!f)return;
  const url=URL.createObjectURL(f),img=new Image();
  img.onload=()=>{photoImg=img;photoPoints=[];photoSelecting=false;const c=$("photoCanvas"),maxW=Math.min(720,window.innerWidth-32);photoScale=Math.min(1,maxW/img.width);c.width=Math.round(img.width*photoScale);c.height=Math.round(img.height*photoScale);c.style.display="block";paintPhoto();$("cropMode").disabled=false;$("readPhoto").disabled=true;photoMessage("Ảnh đã tải. Bấm “Chọn vùng bàn”, rồi chạm góc trên-trái và góc dưới-phải của bàn 8×8.");URL.revokeObjectURL(url)};
  img.onerror=()=>photoMessage("Không đọc được ảnh. Hãy chọn ảnh khác.");img.src=url;
-});
+}
+$("photoFile").addEventListener("change",loadPhotoFile);
+$("cameraFile").addEventListener("change",loadPhotoFile);
+$("chooseSavedPhoto").onclick=()=>{$("photoFile").value="";$("photoFile").click()};
+$("takePhoto").onclick=()=>{$("cameraFile").value="";$("cameraFile").click()};
 function paintPhoto(){const c=$("photoCanvas"),ctx=c.getContext("2d");if(!photoImg)return;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(photoImg,0,0,c.width,c.height);if(photoPoints.length){ctx.strokeStyle="#ff9d20";ctx.lineWidth=3;ctx.fillStyle="#ff9d20";photoPoints.forEach(pt=>{ctx.beginPath();ctx.arc(pt.x,pt.y,6,0,Math.PI*2);ctx.fill()});if(photoPoints.length===2){ctx.strokeRect(photoPoints[0].x,photoPoints[0].y,photoPoints[1].x-photoPoints[0].x,photoPoints[1].y-photoPoints[0].y)}}}
 $("cropMode").onclick=()=>{photoPoints=[];photoSelecting=true;$("readPhoto").disabled=true;photoMessage("Chạm lần lượt góc trên-trái, rồi góc dưới-phải của lưới 8×8 (không lấy nhãn A–H).")};
 $("photoCanvas").addEventListener("click",e=>{if(!photoSelecting)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)*e.currentTarget.width/r.width,y=(e.clientY-r.top)*e.currentTarget.height/r.height;photoPoints.push({x,y});if(photoPoints.length===2){photoSelecting=false;const a=photoPoints[0],b=photoPoints[1];if(b.x-a.x<40||b.y-a.y<40){photoPoints=[];photoMessage("Vùng chọn quá nhỏ. Hãy chọn lại hai góc.");$("readPhoto").disabled=true;return}$("readPhoto").disabled=false;photoMessage("Đã chọn vùng. Bấm “Nhận diện ô gạch”.")}paintPhoto()});
