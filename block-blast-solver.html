@@ -1,168 +1,61 @@
 <!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Block Blast Solver</title>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7fc"><title>Block Blast Solver</title>
 <style>
-:root{--bg:#f4f6fa;--card:#fff;--ink:#172033;--muted:#687386;--blue:#2563eb;--cell:#e8edf5;--filled:#3978df;--line:#d8dfeb}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{max-width:760px;margin:auto;padding:16px 14px 40px}
-h1{font-size:25px;margin:8px 0 5px}h2{font-size:19px;margin:0 0 12px}
-p{line-height:1.45;color:var(--muted);margin:6px 0 12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 2px 8px #1b2a4410}
-button{border:0;border-radius:11px;background:var(--blue);color:white;font-weight:650;padding:12px 15px;font-size:16px}
-button.secondary{background:#e9eef8;color:#26344d}button.danger{background:#fff0f0;color:#a52323}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap}
-.board-wrap{overflow-x:auto}
-.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:min(100%,440px);margin:0 auto}
-.cell{aspect-ratio:1;border-radius:5px;background:var(--cell);border:1px solid #dce3ee;min-width:0;padding:0}
-.cell.on{background:var(--filled);border-color:#2b63bf}
-.coords{width:min(100%,440px);display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 auto 5px;color:#748096;font-size:11px;text-align:center}
-.rowlabels{display:none}
-.pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.piecebox{border:1px solid var(--line);border-radius:12px;padding:9px;min-width:0}
-.piecebox strong{display:block;margin-bottom:7px;font-size:14px}
-.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;max-width:170px;margin:auto}
-.mini .cell{border-radius:4px}
-.resultstep{padding:12px;border-radius:12px;background:#f1f6ff;margin:9px 0}
-.resultstep b{display:block;margin-bottom:5px}
-.small{font-size:13px;color:var(--muted)}
-.notice{padding:10px 12px;background:#fff8e6;border:1px solid #f2dfa6;border-radius:10px;color:#705514;font-size:14px}
-@media(min-width:560px){.layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.layout .card{margin:0}}
-</style>
-</head>
-<body>
-<main>
-<h1>Block Blast Solver</h1>
-<p>Nhập bàn 8×8 và 3 khối (không xoay), sau đó nhấn <b>Tìm cách đặt</b>. Tọa độ cột A–H, hàng 1–8.</p>
-<div class="notice">Bản đầu tiên hỗ trợ luật cơ bản: đặt đủ 3 khối, hàng/cột đầy sẽ tự xóa. Chưa tính bom hoặc vật phẩm trợ giúp.</div>
-<div class="layout">
-<section class="card">
-<h2>1. Bàn chơi 8×8</h2>
-<div class="coords"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
-<div id="board" class="board" aria-label="Bàn chơi"></div>
-<div class="toolbar" style="margin-top:12px">
-<button class="secondary" id="clearBoard">Xóa bàn</button>
-<button class="secondary" id="sampleBoard">Bàn mẫu</button>
-</div>
-<p class="small">Chạm ô để đổi giữa trống và đã có gạch.</p>
-</section>
-<section class="card">
-<h2>2. Ba khối cần đặt</h2>
-<div id="pieces" class="pieces"></div>
-<div class="toolbar" style="margin-top:12px">
-<button class="secondary" id="clearPieces">Xóa cả 3 khối</button>
-</div>
-<p class="small">Chạm các ô nhỏ để vẽ hình khối. Ô xanh là phần có gạch. Không xoay khối.</p>
-</section>
-</div>
-<section class="card">
-<div class="toolbar">
-<button id="solve">Tìm cách đặt</button>
-<button class="secondary" id="reset">Làm mới tất cả</button>
-</div>
-<div id="output" style="margin-top:14px"><p>Nhập bàn chơi và 3 khối để bắt đầu.</p></div>
-</section>
+:root{--ink:#17233b;--muted:#66748c;--blue:#2864e8;--line:#d8e1ef;--bg:#f4f7fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:900px;margin:auto;padding:14px 12px 40px}
+h1{font-size:30px;margin:4px 0}h2{font-size:19px;margin:0 0 10px}.muted{color:var(--muted);font-size:13px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:14px;margin:13px 0;box-shadow:0 4px 18px #20365c0a}
+.boardwrap{max-width:500px}.heads,.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.heads{text-align:center;color:#8290a7;font-size:12px;margin-bottom:5px}.cell{aspect-ratio:1;border-radius:5px;background:#e9eef6;border:1px solid #d9e1ed;padding:0}.cell.on{background:#4f83e9;border-color:#3971dc}.cell.target{outline:3px solid #e99b25;outline-offset:-3px}
+.pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.piece{border:1px solid var(--line);border-radius:12px;padding:8px}.piece h3{font-size:13px;margin:0 0 6px}.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;max-width:160px;margin:auto}.pc{aspect-ratio:1;border:1px solid #e1e7f0;border-radius:4px;background:#eef2f7;padding:0}.pc.on{background:#4f83e9;border-color:#3971dc}
+button{border:0;border-radius:10px;padding:10px 13px;background:#eaf0fb;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}button.primary{background:var(--blue);color:white}button:disabled{opacity:.4}label{display:flex;align-items:center;gap:7px;margin:7px 0;color:var(--muted);font-size:14px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.result{padding:12px;background:#f1f5fb;border-radius:12px;margin-top:10px}.good{background:#e9f7ef;color:#176542}.bad{background:#fff0ef;color:#a33b35}.step{border:1px solid var(--line);padding:10px;border-radius:11px;margin:8px 0}.step b{color:var(--blue)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:520px){.pieces{gap:5px}.piece{padding:5px}.piece h3{font-size:12px}.board,.heads{gap:3px}.cell{border-radius:4px}}
+</style></head><body><main>
+<h1>Block Blast Solver</h1><div class="muted">Giải từng lượt • Không xoay khối • Tọa độ Excel A1–H8</div>
+<section class="card"><h2>1. Bàn chơi 8×8</h2><div class="boardwrap"><div class="heads"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div><div id="board" class="board"></div></div><div class="actions"><button id="clear">Xóa bàn</button><button id="demo">Bàn mẫu</button></div><p class="muted">Chạm ô để đánh dấu ô đã có gạch. Hàng 1 ở trên cùng.</p></section>
+<section class="card"><h2>2. Ba khối đang có</h2><div class="pieces" id="pieces"></div><p class="muted">Chạm các ô trong từng khung 5×5 để vẽ đúng hình khối. Không xoay khối.</p></section>
+<section class="card"><h2>3. Vật phẩm có thể dùng</h2>
+<label><input type="checkbox" id="bombOn"> Có thể dùng bom (xóa ô trung tâm và 4 ô trên/dưới/trái/phải)</label>
+<label><input type="checkbox" id="addOn"> Có thể thêm 1 ô theo vị trí trò chơi chỉ định</label>
+<label><input type="checkbox" id="removeOn"> Có thể bỏ 1 trong 3 khối (không có khối thay thế)</label>
+<div class="row"><button id="bombMode">Chọn tâm bom trên bàn</button><button id="addMode">Chọn ô được thêm trên bàn</button><span class="muted" id="modeText">Chưa chọn vị trí trợ giúp.</span></div>
+<p class="muted">Nếu bật thêm ô hoặc bom, hãy chạm đúng vị trí theo trò chơi. Chương trình so sánh từng phương án, mỗi phương án chỉ dùng một trợ giúp.</p></section>
+<section class="card"><h2>4. Tính phương án</h2><label><input type="checkbox" id="strict" checked> Ưu tiên mỗi khối đặt xuống đều xóa ít nhất 1 hàng hoặc cột (giữ chuỗi)</label><div class="actions"><button class="primary" id="solve">Tìm cách giải tốt nhất</button><button id="resetResult">Xóa lời giải</button></div><div id="output" class="result">Nhập bàn và 3 khối, sau đó bấm “Tìm cách giải tốt nhất”.</div></section>
+<section class="card"><h2>5. Dự đoán khối tiếp theo</h2><p class="muted">Bộ giải ghi nhận những khối bạn nhập để thống kê tần suất. Đây chỉ là dự đoán xác suất, không thể biết chắc khối ngẫu nhiên.</p><div id="history" class="muted">Chưa có dữ liệu.</div><button id="record" style="margin-top:8px">Ghi nhận 3 khối hiện tại</button></section>
 </main>
 <script>
-const N=8, S=5;
-let board=Array.from({length:N},()=>Array(N).fill(0));
-let pieces=Array.from({length:3},()=>Array.from({length:S},()=>Array(S).fill(0)));
-const boardEl=document.getElementById('board'), piecesEl=document.getElementById('pieces'), output=document.getElementById('output');
-function drawBoard(){
- boardEl.innerHTML='';
- for(let r=0;r<N;r++)for(let c=0;c<N;c++){
-  const b=document.createElement('button');b.className='cell'+(board[r][c]?' on':'');b.setAttribute('aria-label',`Hàng ${r+1}, cột ${'ABCDEFGH'[c]}`);
-  b.onclick=()=>{board[r][c]^=1;drawBoard()};boardEl.appendChild(b);
- }
+const $=id=>document.getElementById(id), N=8, names="ABCDEFGH";
+function safeLoad(){try{return JSON.parse(localStorage.getItem("bbHistory")||"[]")}catch(e){return []}}
+function safeSave(v){try{localStorage.setItem("bbHistory",JSON.stringify(v))}catch(e){}}
+let board=Array(64).fill(0), pieces=[[],[],[]], targetMode="", bombAt=-1, addAt=-1, lastResult=null, history=safeLoad();
+function drawBoard(){let el=$("board");el.innerHTML="";board.forEach((v,i)=>{let b=document.createElement("button");b.className="cell"+(v?" on":"")+(i===bombAt||i===addAt?" target":"");b.title=names[i%8]+(Math.floor(i/8)+1);b.onclick=()=>{if(targetMode){if(targetMode==="bomb"){bombAt=i;$("bombOn").checked=true}else{addAt=i;$("addOn").checked=true}targetMode="";$("modeText").textContent="Đã chọn "+b.title;drawBoard()}else{board[i]^=1;drawBoard()}};el.append(b)})}
+function drawPieces(){let root=$("pieces");root.innerHTML="";pieces.forEach((p,k)=>{let box=document.createElement("div");box.className="piece";box.innerHTML="<h3>Khối "+(k+1)+"</h3>";let grid=document.createElement("div");grid.className="pgrid";for(let i=0;i<25;i++){let b=document.createElement("button");b.className="pc"+(p.includes(i)?" on":"");b.onclick=()=>{let s=new Set(pieces[k]);s.has(i)?s.delete(i):s.add(i);pieces[k]=[...s].sort((a,b)=>a-b);drawPieces()};grid.append(b)}box.append(grid);root.append(box)})}
+function coords(cells){return cells.map(i=>names[i%8]+(Math.floor(i/8)+1)).join(", ")}
+function normalize(p){if(!p.length)return null;let xs=p.map(i=>i%5),ys=p.map(i=>Math.floor(i/5)),minx=Math.min(...xs),miny=Math.min(...ys);return p.map(i=>[Math.floor(i/5)-miny,i%5-minx])}
+function clearLines(b){let rows=[],cols=[];for(let y=0;y<8;y++)if(b.slice(y*8,y*8+8).every(Boolean))rows.push(y);for(let x=0;x<8;x++)if(Array.from({length:8},(_,y)=>b[y*8+x]).every(Boolean))cols.push(x);let out=b.slice();rows.forEach(y=>{for(let x=0;x<8;x++)out[y*8+x]=0});cols.forEach(x=>{for(let y=0;y<8;y++)out[y*8+x]=0});return {b:out,lines:rows.length+cols.length,rows,cols}}
+function placements(b,shape){let out=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++){let cells=shape.map(([dy,dx])=>(y+dy)*8+x+dx);if(shape.every(([dy,dx])=>y+dy<8&&x+dx<8&&!b[(y+dy)*8+x+dx]))out.push(cells)}return out}
+function solveScenario(start, chosen, label, strict){let best=null;function dfs(b,remaining,steps,chain,cleared){if(!remaining.length){let score=[chain,cleared,steps.length];if(!best||cmp(score,best.score)>0)best={steps,score,final:b};return}
+for(let j=0;j<remaining.length;j++){let item=remaining[j],pls=placements(b,item.shape);for(let cells of pls){let nb=b.slice();cells.forEach(c=>nb[c]=1);let cl=clearLines(nb);let hit=cl.lines>0;if(strict&&!hit)continue;dfs(cl.b,remaining.filter((_,ix)=>ix!==j),[...steps,{piece:item.id,cells,lines:cl.lines,rows:cl.rows,cols:cl.cols}],chain+(hit?1:0),cleared+cl.lines)}}}
+dfs(start,chosen,[],0,0);return best?{...best,label}:null}
+function cmp(a,b){for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0}
+function scoreSolution(){let shapes=pieces.map((p,i)=>({id:i+1,shape:normalize(p)}));if(shapes.some(x=>!x.shape)){ $("output").className="result bad";$("output").textContent="Bạn cần vẽ đủ cả 3 khối trước.";return}
+let scenarios=[],strict=$("strict").checked;
+function addScenario(label,b,chosen){let r=solveScenario(b,chosen,label,strict);if(!r&&!strict)r=solveScenario(b,chosen,label,false);if(r)scenarios.push(r)}
+addScenario("Không dùng trợ giúp",board,shapes);
+if($("bombOn").checked&&bombAt>=0){let b=board.slice();[[0,0],[-1,0],[1,0],[0,-1],[0,1]].forEach(([dy,dx])=>{let y=Math.floor(bombAt/8)+dy,x=bombAt%8+dx;if(y>=0&&y<8&&x>=0&&x<8)b[y*8+x]=0});addScenario("Dùng bom tại "+coords([bombAt]),b,shapes)}
+if($("addOn").checked&&addAt>=0){let b=board.slice();b[addAt]=1;addScenario("Thêm ô tại "+coords([addAt]),b,shapes)}
+if($("removeOn").checked){for(let k=0;k<3;k++)addScenario("Bỏ khối "+(k+1),board,shapes.filter((_,i)=>i!==k))}
+if(!scenarios.length){$("output").className="result bad";$("output").textContent=strict?"Không tìm thấy phương án giữ chuỗi cho các lựa chọn hiện có. Thử bỏ chọn điều kiện giữ chuỗi để xem phương án ít mất chuỗi nhất.":"Không tìm thấy cách đặt hết các khối. Hãy kiểm tra lại bàn và hình khối.";return}
+scenarios.sort((a,b)=>cmp(b.score,a.score));lastResult=scenarios[0];let r=lastResult;
+$("output").className="result good";$("output").innerHTML="<b>Phương án tốt nhất: "+r.label+"</b><br>Giữ chuỗi: "+r.score[0]+"/"+r.steps.length+" khối • Xóa tổng cộng "+r.score[1]+" hàng/cột<div class='moves'>"+r.steps.map((s,i)=>"<div class='step'><b>Bước "+(i+1)+" – đặt khối "+s.piece+"</b><br>Ô cần đặt: "+coords(s.cells)+"<br>"+(s.lines?"Xóa "+s.lines+" hàng/cột.":"Không xóa hàng/cột.")+"</div>").join("")+"</div><p class='muted'>Nếu không có phương án đạt điều kiện giữ chuỗi, hãy bỏ dấu chọn ở mục 4 để xem phương án tốt nhất có thể. Kết quả phụ thuộc vào việc bạn nhập đúng bàn và hình khối.</p>";
 }
-function drawPieces(){
- piecesEl.innerHTML='';
- pieces.forEach((p,i)=>{
-  const box=document.createElement('div');box.className='piecebox';
-  const title=document.createElement('strong');title.textContent='Khối '+(i+1);box.appendChild(title);
-  const mini=document.createElement('div');mini.className='mini';
-  for(let r=0;r<S;r++)for(let c=0;c<S;c++){
-   const b=document.createElement('button');b.className='cell'+(p[r][c]?' on':'');b.setAttribute('aria-label',`Khối ${i+1}, ô ${r+1}-${c+1}`);
-   b.onclick=()=>{p[r][c]^=1;drawPieces()};mini.appendChild(b);
-  }
-  box.appendChild(mini);piecesEl.appendChild(box);
- });
-}
-function clearLines(b){
- let rows=[],cols=[];
- for(let r=0;r<N;r++)if(b[r].every(x=>x))rows.push(r);
- for(let c=0;c<N;c++)if(b.every(row=>row[c]))cols.push(c);
- for(const r of rows)b[r].fill(0);
- for(const c of cols)for(let r=0;r<N;r++)b[r][c]=0;
- return {board:b,lines:rows.length+cols.length,rows,cols};
-}
-function shapeOf(p){
- let cells=[];for(let r=0;r<S;r++)for(let c=0;c<S;c++)if(p[r][c])cells.push([r,c]);
- if(!cells.length)return null;
- let minR=Math.min(...cells.map(x=>x[0])),minC=Math.min(...cells.map(x=>x[1]));
- return cells.map(([r,c])=>[r-minR,c-minC]);
-}
-function placements(b,shape){
- const h=Math.max(...shape.map(x=>x[0]))+1,w=Math.max(...shape.map(x=>x[1]))+1,out=[];
- for(let r=0;r<=N-h;r++)for(let c=0;c<=N-w;c++){
-  if(shape.every(([dr,dc])=>!b[r+dr][c+dc])){
-   let nb=b.map(row=>row.slice());shape.forEach(([dr,dc])=>nb[r+dr][c+dc]=1);
-   const cleared=clearLines(nb);
-   out.push({r,c,b:cleared.board,lines:cleared.lines,rows:cleared.rows,cols:cleared.cols});
-  }
- }
- return out;
-}
-function key(b,remaining){return b.map(row=>row.join('')).join('')+'|'+remaining.slice().sort().join('')}
-function solve(){
- const shapes=pieces.map(shapeOf);
- if(shapes.some(x=>!x)){output.innerHTML='<p class="notice">Cô hãy vẽ đủ cả 3 khối trước khi tìm lời giải.</p>';return}
- const memo=new Map();let best=null,visited=0;
- function dfs(b,remaining,steps,totalLines){
-  visited++;
-  if(!remaining.length){
-   const candidate={steps,totalLines,placed:steps.length,empty:b.flat().filter(x=>!x).length};
-   if(!best||candidate.placed>best.placed||(candidate.placed===best.placed&&(candidate.totalLines>best.totalLines||(candidate.totalLines===best.totalLines&&candidate.empty>best.empty))))best=candidate;
-   return;
-  }
-  const k=key(b,remaining);if(memo.has(k)&&memo.get(k)>=totalLines)return;memo.set(k,totalLines);
-  let moved=false;
-  for(const idx of remaining){
-   const opts=placements(b,shapes[idx]);
-   for(const op of opts){
-    moved=true;
-    dfs(op.b,remaining.filter(x=>x!==idx),steps.concat([{idx,r:op.r,c:op.c,lines:op.lines,rows:op.rows,cols:op.cols}]),totalLines+op.lines);
-   }
-  }
-  if(!moved){
-   const candidate={steps,totalLines,placed:steps.length,empty:b.flat().filter(x=>!x).length};
-   if(!best||candidate.placed>best.placed||(candidate.placed===best.placed&&(candidate.totalLines>best.totalLines||(candidate.totalLines===best.totalLines&&candidate.empty>best.empty))))best=candidate;
-  }
- }
- dfs(board.map(x=>x.slice()),[0,1,2],[],0);
- if(!best){output.innerHTML='<p>Không tìm được cách đặt.</p>';return}
- if(best.placed===0){output.innerHTML='<p class="notice">Không có khối nào đặt được ở bàn hiện tại. Cô kiểm tra lại các ô xanh và hình khối nhé.</p>';return}
- let html=`<p><b>Kết quả:</b> đặt được ${best.placed}/3 khối, xóa tổng cộng ${best.totalLines} hàng/cột. Đã xét ${visited.toLocaleString('vi-VN')} trạng thái.</p>`;
- best.steps.forEach((s,i)=>{
-  const col='ABCDEFGH'[s.c],row=s.r+1;
-  let cleared='';
-  if(s.rows.length||s.cols.length){
-   const rr=s.rows.map(x=>x+1).join(', '),cc=s.cols.map(x=>'ABCDEFGH'[x]).join(', ');
-   cleared=`<br>Xóa ${s.lines} đường: ${s.rows.length?`hàng ${rr}`:''}${s.rows.length&&s.cols.length?' và ':''}${s.cols.length?`cột ${cc}`:''}.`;
-  }else cleared='<br>Không có hàng/cột nào đầy để xóa.';
-  html+=`<div class="resultstep"><b>Bước ${i+1}: Đặt khối ${s.idx+1}</b>Đặt góc trên-trái tại ô <b>${col}${row}</b> (các ô xanh của khối giữ nguyên hướng).${cleared}</div>`;
- });
- if(best.placed<3)html+='<p class="notice">Không thể đặt đủ 3 khối theo bàn và hình đã nhập. Kết quả trên là chuỗi đặt được dài nhất.</p>';
- html+='<p class="small">Lưu ý: tọa độ là ô góc trên-trái của khung khối sau khi bỏ các hàng/cột trống bao quanh.</p>';
- output.innerHTML=html;
-}
-document.getElementById('solve').onclick=solve;
-document.getElementById('clearBoard').onclick=()=>{board=Array.from({length:N},()=>Array(N).fill(0));drawBoard();output.innerHTML=''};
-document.getElementById('clearPieces').onclick=()=>{pieces=Array.from({length:3},()=>Array.from({length:S},()=>Array(S).fill(0)));drawPieces();output.innerHTML=''};
-document.getElementById('reset').onclick=()=>{board=Array.from({length:N},()=>Array(N).fill(0));pieces=Array.from({length:3},()=>Array.from({length:S},()=>Array(S).fill(0)));drawBoard();drawPieces();output.innerHTML='<p>Đã làm mới. Nhập bàn chơi và 3 khối để bắt đầu.</p>'};
-document.getElementById('sampleBoard').onclick=()=>{board=Array.from({length:N},()=>Array(N).fill(0));[[0,0],[0,1],[0,2],[1,0],[1,1],[2,6],[2,7],[3,6],[4,3],[4,4],[4,5],[5,3],[6,0],[6,1],[6,2],[7,5]].forEach(([r,c])=>board[r][c]=1);drawBoard()};
-drawBoard();drawPieces();
-</script>
-</body></html>
+$("clear").onclick=()=>{board.fill(0);bombAt=addAt=-1;drawBoard()};
+$("demo").onclick=()=>{board=Array(64).fill(0);[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[1,0],[1,2],[1,4],[1,6],[2,0],[2,1],[2,2],[2,4],[2,6],[3,4],[3,6],[4,1],[4,2],[4,3],[4,4],[4,6],[5,1],[5,4],[5,6],[6,1],[6,2],[6,3],[6,4],[6,6]].forEach(([y,x])=>board[y*8+x]=1);drawBoard()};
+$("bombMode").onclick=()=>{targetMode="bomb";$("modeText").textContent="Chạm ô làm tâm bom."};
+$("addMode").onclick=()=>{targetMode="add";$("modeText").textContent="Chạm ô mà trò chơi yêu cầu thêm."};
+$("solve").onclick=scoreSolution;$("resetResult").onclick=()=>{$("output").className="result";$("output").textContent="Đã xóa lời giải."};
+function shapeKey(p){return p.slice().sort((a,b)=>a-b).join("-")}
+$("record").onclick=()=>{let keys=pieces.map(shapeKey);if(keys.some(x=>!x)){alert("Vẽ đủ 3 khối trước khi ghi nhận.");return}history.push(keys);if(history.length>300)history.shift();safeSave(history);showHistory()};
+function showHistory(){if(!history.length){$("history").textContent="Chưa có dữ liệu.";return}let count={};history.forEach(turn=>turn.forEach(k=>count[k]=(count[k]||0)+1));let top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,5);$("history").innerHTML="Đã ghi nhận "+history.length+" lượt. Một số mẫu hình xuất hiện nhiều: "+top.map(([k,v])=>v+" lần").join(", ")+". Chưa đủ cơ sở để khẳng định khối nào sẽ xuất hiện tiếp theo."}
+drawBoard();drawPieces();showHistory();
+</script></main></body></html>
